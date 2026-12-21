@@ -542,7 +542,7 @@ namespace NonoSharp
             ArgumentException.ThrowIfNullOrEmpty(path, nameof(path));
             PuzzleDefinition puzzle = new(Width, Height, this.puzzle.Solution!, title);
 
-            using var serializedStream = NonogramSerializer.Serialize(puzzle);
+            using var serializedStream = NonogramSerializer.SerializeToStream(puzzle);
             try
             {
                 File.WriteAllBytes(path, serializedStream.ToArray());
@@ -576,7 +576,10 @@ namespace NonoSharp
             ArgumentException.ThrowIfNullOrEmpty(path, nameof(path));
             PuzzleDefinition puzzleDef = new(Width, Height, puzzle.Solution!, title);
 
-            var serialized = NonogramSerializer.Serialize(puzzleDef).ToArray();
+            cancellationToken.ThrowIfCancellationRequested();
+            var serialized = NonogramSerializer.SerializeToStream(puzzleDef).ToArray();
+
+            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 await File.WriteAllBytesAsync(path, serialized, cancellationToken);
@@ -610,17 +613,15 @@ namespace NonoSharp
         {
             ArgumentException.ThrowIfNullOrEmpty(path, nameof(path));
 
-            FileStream fs;
             try
             {
-                fs = File.OpenRead(path);
+                using var fs = File.OpenRead(path);
+                return NonogramSerializer.Deserialize(fs, options);
             }
             catch (Exception e)
             {
                 throw new PuzzleLoadingFailedException($"Failed to open file {path}!", e);
             }
-
-            return NonogramSerializer.Deserialize(fs);
         }
 
         /// <summary>
@@ -641,7 +642,7 @@ namespace NonoSharp
         public static Nonogram LoadPuzzle(Stream stream, NonogramOptions? options = null)
         {
             ArgumentNullException.ThrowIfNull(stream, nameof(stream));
-            return NonogramSerializer.Deserialize(stream);
+            return NonogramSerializer.Deserialize(stream, options);
         }
 
         /// <summary>
@@ -684,7 +685,7 @@ namespace NonoSharp
             cancellationToken.ThrowIfCancellationRequested();
 
             // Do not use an asynchronous deserialiser as contents are expected to be small.
-            return NonogramSerializer.Deserialize(serializedPuzzle);
+            return NonogramSerializer.Deserialize(serializedPuzzle, options);
         }
 
         /// <summary>
@@ -709,10 +710,8 @@ namespace NonoSharp
         public static async Task<Nonogram> LoadPuzzleAsync(Stream stream, NonogramOptions? options = null)
         {
             ArgumentNullException.ThrowIfNull(stream, nameof(stream));
-            PuzzleDefinition puzzleDef = NonogramSerializer.DeserializeToDefinition(stream);
-
-            Puzzle puzzle = new(puzzleDef);
-            return new(puzzle, options);
+            
+            return Task.FromResult(NonogramSerializer.Deserialize(stream, options)).Result;
         }
 
         /// <summary>

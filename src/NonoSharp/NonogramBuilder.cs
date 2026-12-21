@@ -272,8 +272,14 @@ namespace NonoSharp
         {
             var nono = ToNonogram();
             using var stream = NonogramSerializer.SerializeToStream(nono);
-            using var file = File.Create(path);
-            stream.CopyTo(file);
+            try
+            {
+                using var file = File.Create(path);
+                stream.CopyTo(file);
+            } catch (Exception e)
+            {
+                throw new PuzzleSavingFailedException($"Failed to save puzzle to {path}!", e);
+            }
         }
 
 
@@ -295,8 +301,16 @@ namespace NonoSharp
         {
             var nono = await ToNonogramAsync(cancellationToken);
             using var stream = NonogramSerializer.SerializeToStream(nono);
-            using var file = File.Create(path);
-            await file.CopyToAsync(stream, cancellationToken);
+
+            try
+            {
+                using var file = File.Create(path);
+                await stream.CopyToAsync(file, cancellationToken);
+            }
+            catch (Exception e)
+            {
+                throw new PuzzleSavingFailedException($"Failed to save puzzle to {path}!", e);
+            }
         }
 
         /// <summary>

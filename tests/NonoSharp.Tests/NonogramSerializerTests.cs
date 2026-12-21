@@ -40,7 +40,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestSerialize()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
             int byteNum = 0;
 
             // 4 for magic, 3 * 32 bits for version, width, height (=4*4 bytes), 1 byte for empty title and the bytes for the solution
@@ -75,7 +75,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestSerializeTitledPuzzle()
         {
-            byte[] serialized = NonogramSerializer.Serialize(titledPuzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(titledPuzzle).ToArray();
             int byteNum = 0;
 
             // 4 for magic, 3 * 32 bits for version, width, height (=4*4 bytes),
@@ -128,7 +128,7 @@ namespace NonoSharp.Tests
         public void TestDeserialize()
         {
             var deserialized = NonogramSerializer.Deserialize(
-                NonogramSerializer.Serialize(puzzle));
+                NonogramSerializer.SerializeToStream(puzzle));
 
             Assert.Equal(puzzle.Title, deserialized.puzzle.Title);
             Assert.Equal(puzzle.Width, deserialized.Width);
@@ -140,7 +140,7 @@ namespace NonoSharp.Tests
         public void TestDeserializeTitledPuzzle()
         {
             var deserialized = NonogramSerializer.Deserialize(
-                NonogramSerializer.Serialize(titledPuzzle));
+                NonogramSerializer.SerializeToStream(titledPuzzle));
 
 
             Assert.Equal(titledPuzzle.Title, deserialized.puzzle.Title);
@@ -154,13 +154,13 @@ namespace NonoSharp.Tests
         {
             PuzzleDefinition longTitle = new(titledPuzzle.Width, 1, sol, new('a', 1000));
             Assert.True(longTitle.Title!.Length > PuzzleDefinition.MAX_TITLE_LENGTH);
-            Assert.Throws<PuzzleSerializationFailedException>(() => NonogramSerializer.Serialize(longTitle));
+            Assert.Throws<PuzzleSerializationFailedException>(() => NonogramSerializer.SerializeToStream(longTitle));
         }
 
         [Fact]
         public void TestDeserializeInvalidMagicException()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
 
             // Change magic, first 4 bytes of every expected file
             serialized[0] = (byte)0;
@@ -172,7 +172,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestDeserializeInvalidVersionException()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
 
             // Version are the first 32 bits (4 bytes) after MAGIC in the current version
             // Since the version is stored in a signed int, we can switch the leading bit to make it negative,
@@ -186,7 +186,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestDeserializeTitleTooLongException()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
 
             // Insert a title length larger than the maximum allowed and fill with dummy bytes
             int titleLengthIndex = Encoding.ASCII.GetByteCount(NonogramSerializer.MAGIC) + 4; // magic (4) + version (4)
@@ -217,7 +217,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestDeserializeInvalidWidthHeightException()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
 
             int widthStartIndex = Encoding.ASCII.GetByteCount(NonogramSerializer.MAGIC) + 4 + 1; // magic + version (int32) + 1 for empty title
 
@@ -235,7 +235,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestDeserializeBytesTooShortException()
         {
-            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
+            byte[] serialized = NonogramSerializer.SerializeToStream(puzzle).ToArray();
 
             // Remove a byte from the serialized puzzle
             byte[] truncated = new byte[serialized.Length - 1];

@@ -14,6 +14,7 @@ Console.WriteLine("Puzzle successfully saved!");
 // Loads the example_puzzle.ns file. Note that this might be loaded from the bin folder 
 // when running the code.
 Console.WriteLine("Loading Example puzzle...");
-nonogram = NonogramSerializer.Deserialize(File.OpenRead("example_puzzle.ns"));
+using var file = File.OpenRead("example_puzzle.ns");
+nonogram = NonogramSerializer.Deserialize(file);
 Console.WriteLine("Successfully loaded puzzle!");
 // Once again, do not forget to catch thrown exceptions.

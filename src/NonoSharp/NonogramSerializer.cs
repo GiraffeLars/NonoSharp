@@ -25,7 +25,7 @@ namespace NonoSharp
         {
             ArgumentNullException.ThrowIfNull(nonogram, nameof(nonogram));
 
-            using var ms = Serialize(nonogram.puzzle);
+            using var ms = SerializeToStream(nonogram.puzzle);
             return ms.ToArray();
         }
 
@@ -37,7 +37,7 @@ namespace NonoSharp
         public static Stream SerializeToStream(Nonogram nonogram)
         {
             ArgumentNullException.ThrowIfNull(nonogram, nameof(nonogram));
-            return Serialize(nonogram.puzzle);
+            return SerializeToStream(nonogram.puzzle);
         }
 
         /// <summary>
@@ -47,7 +47,7 @@ namespace NonoSharp
         /// <exception cref="PuzzleSerializationFailedException">Thrown when serialization fails. 
         /// For example, when the given title is too long, or an I/O exception occurs</exception>
         /// <returns>Serialized puzzle in an array of bytes</returns>
-        internal static MemoryStream Serialize(PuzzleDefinition puzzle)
+        internal static MemoryStream SerializeToStream(PuzzleDefinition puzzle)
         {
             int totalCells;
             try
@@ -252,7 +252,7 @@ namespace NonoSharp
         /// <summary>
         /// Deserializes <paramref name="serializedNonogram"/> into a <c>Nonogram</c>.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>A <c>Nonogram</c> instance of the deserialized contents.</returns>
         public static Nonogram Deserialize(byte[] serializedNonogram, NonogramOptions? options = null)
         {
             PuzzleDefinition puzzleDef = DeserializeToDefinition(serializedNonogram);
