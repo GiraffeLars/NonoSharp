@@ -258,7 +258,7 @@ namespace NonoSharp
 
         /// <summary>
         /// Saves the built puzzle at <paramref name="path"/>. Specifically, the expected solution and dimension are stored.
-        /// The puzzle must be uniquely solvable.
+        /// The puzzle must be uniquely solvable. If <paramref name="path"/> already exists, it will be overwritten.
         /// </summary>
         /// <param name="path">The path to save the puzzle to.</param>
         /// <exception cref="PuzzleSerializationFailedException">Thrown when serialization fails. For example, 
@@ -267,14 +267,20 @@ namespace NonoSharp
         /// <exception cref="PuzzleSavingFailedException">Thrown when saving files fails, e.g. because of an I/O Exception.
         /// See the inner exception for more details.</exception>
         /// <exception cref="PuzzleNotSolvableException">Thrown when the built puzzle is not uniquely solvable.</exception>
+        [Obsolete("This method will be removed after v0.7.*. Use NonogramBuilder.ToNonogram and NonogramSerializer instead.")]
         public void SaveAsFile(string path)
         {
-            if (!IsSolvable())
+            var nono = ToNonogram();
+            using var stream = NonogramSerializer.SerializeToStream(nono);
+            try
             {
-                throw new PuzzleNotSolvableException("The built puzzle is not uniquely solvable!");
+                using var file = File.Create(path);
+                stream.CopyTo(file);
             }
-
-            ToPuzzleDefinition().SavePuzzle(path);
+            catch (Exception e)
+            {
+                throw new PuzzleSavingFailedException($"Failed to save puzzle to {path}!", e);
+            }
         }
 
 
@@ -291,14 +297,21 @@ namespace NonoSharp
         /// <exception cref="PuzzleNotSolvableException">Thrown when the built puzzle is not uniquely solvable.</exception>
         /// <exception cref="OperationCanceledException">Thrown when the operation is cancelled 
         /// via <paramref name="cancellationToken"/>.</exception>
+        [Obsolete("This method will be removed after v0.7.*. Use NonogramBuilder.ToNonogram and NonogramSerializer instead.")]
         public async Task SaveAsFileAsync(string path, CancellationToken cancellationToken = default)
         {
-            if (!await IsSolvableAsync(cancellationToken))
-            {
-                throw new PuzzleNotSolvableException("The built puzzle is not uniquely solvable!");
-            }
+            var nono = await ToNonogramAsync(cancellationToken);
+            using var stream = NonogramSerializer.SerializeToStream(nono);
 
-            await ToPuzzleDefinition().SavePuzzleAsync(path, cancellationToken);
+            try
+            {
+                using var file = File.Create(path);
+                await stream.CopyToAsync(file, cancellationToken);
+            }
+            catch (Exception e)
+            {
+                throw new PuzzleSavingFailedException($"Failed to save puzzle to {path}!", e);
+            }
         }
 
         /// <summary>
