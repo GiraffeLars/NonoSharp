@@ -258,7 +258,7 @@ namespace NonoSharp
 
         /// <summary>
         /// Saves the built puzzle at <paramref name="path"/>. Specifically, the expected solution and dimension are stored.
-        /// The puzzle must be uniquely solvable.
+        /// The puzzle must be uniquely solvable. If <paramref name="path"/> already exists, it will be overwritten.
         /// </summary>
         /// <param name="path">The path to save the puzzle to.</param>
         /// <exception cref="PuzzleSerializationFailedException">Thrown when serialization fails. For example, 
@@ -267,14 +267,13 @@ namespace NonoSharp
         /// <exception cref="PuzzleSavingFailedException">Thrown when saving files fails, e.g. because of an I/O Exception.
         /// See the inner exception for more details.</exception>
         /// <exception cref="PuzzleNotSolvableException">Thrown when the built puzzle is not uniquely solvable.</exception>
+        [Obsolete("This method will be removed after v0.7.*. Use NonogramBuilder.ToNonogram and NonogramSerializer instead.")]
         public void SaveAsFile(string path)
         {
-            if (!IsSolvable())
-            {
-                throw new PuzzleNotSolvableException("The built puzzle is not uniquely solvable!");
-            }
-
-            ToPuzzleDefinition().SavePuzzle(path);
+            var nono = ToNonogram();
+            using var stream = NonogramSerializer.SerializeToStream(nono);
+            using var file = File.Create(path);
+            stream.CopyTo(file);
         }
 
 
@@ -291,14 +290,13 @@ namespace NonoSharp
         /// <exception cref="PuzzleNotSolvableException">Thrown when the built puzzle is not uniquely solvable.</exception>
         /// <exception cref="OperationCanceledException">Thrown when the operation is cancelled 
         /// via <paramref name="cancellationToken"/>.</exception>
+        [Obsolete("This method will be removed after v0.7.*. Use NonogramBuilder.ToNonogram and NonogramSerializer instead.")]
         public async Task SaveAsFileAsync(string path, CancellationToken cancellationToken = default)
         {
-            if (!await IsSolvableAsync(cancellationToken))
-            {
-                throw new PuzzleNotSolvableException("The built puzzle is not uniquely solvable!");
-            }
-
-            await ToPuzzleDefinition().SavePuzzleAsync(path, cancellationToken);
+            var nono = await ToNonogramAsync(cancellationToken);
+            using var stream = NonogramSerializer.SerializeToStream(nono);
+            using var file = File.Create(path);
+            await file.CopyToAsync(stream, cancellationToken);
         }
 
         /// <summary>

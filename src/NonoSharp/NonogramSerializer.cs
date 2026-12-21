@@ -24,7 +24,9 @@ namespace NonoSharp
         public static byte[] Serialize(Nonogram nonogram)
         {
             ArgumentNullException.ThrowIfNull(nonogram, nameof(nonogram));
-            return Serialize(nonogram.puzzle).ToArray();
+
+            using var ms = Serialize(nonogram.puzzle);
+            return ms.ToArray();
         }
 
         /// <summary>
@@ -36,7 +38,6 @@ namespace NonoSharp
         {
             ArgumentNullException.ThrowIfNull(nonogram, nameof(nonogram));
             return Serialize(nonogram.puzzle);
-
         }
 
         /// <summary>
@@ -58,7 +59,7 @@ namespace NonoSharp
                 throw new PuzzleSerializationFailedException("This puzzle is too large to serialize!");
             }
 
-            using var ms = new MemoryStream();
+            var ms = new MemoryStream();
             using var bw = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true);
 
             bw.Write(Encoding.ASCII.GetBytes(MAGIC));
@@ -98,6 +99,7 @@ namespace NonoSharp
                 throw new PuzzleSerializationFailedException("Received a null argument!", e);
             }
 
+            ms.Position = 0; // Reset the stream position to the beginning so it can be read from the start
             return ms;
         }
 

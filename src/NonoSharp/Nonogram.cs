@@ -542,10 +542,10 @@ namespace NonoSharp
             ArgumentException.ThrowIfNullOrEmpty(path, nameof(path));
             PuzzleDefinition puzzle = new(Width, Height, this.puzzle.Solution!, title);
 
-            var serialized = NonogramSerializer.Serialize(puzzle);
+            using var serializedStream = NonogramSerializer.Serialize(puzzle);
             try
             {
-                File.WriteAllBytes(path, serialized.ToArray());
+                File.WriteAllBytes(path, serializedStream.ToArray());
             }
             catch (Exception e)
             {

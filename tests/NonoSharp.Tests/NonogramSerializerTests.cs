@@ -6,7 +6,7 @@ using NonoSharp.Exceptions;
 
 namespace NonoSharp.Tests
 {
-    public class PuzzleSerializerTests
+    public class NonogramSerializerTests
     {
         // Basic solution with corresponding puzzle def
         private static readonly HashSet<CellPosition> sol = [
@@ -21,7 +21,7 @@ namespace NonoSharp.Tests
             PuzzleDefinition p = new(4, 1, [new(0, 0), new(1, 0), new(3, 0)]);
             // 11010000 base 2 = 208 base 10
 
-            byte[] bytes = PuzzleSerializer.ConvertPuzzleSolutionToBytes(p, p.Width * p.Height);
+            byte[] bytes = NonogramSerializer.ConvertPuzzleSolutionToBytes(p, p.Width * p.Height);
             Assert.Single(bytes);
             Assert.Equal(208, bytes[0]);
         }
@@ -31,7 +31,7 @@ namespace NonoSharp.Tests
         {
             // 01000111 , 10100010 base 2 = 71 162 base 10
 
-            byte[] bytes = PuzzleSerializer.ConvertPuzzleSolutionToBytes(puzzle, puzzle.Width * puzzle.Height);
+            byte[] bytes = NonogramSerializer.ConvertPuzzleSolutionToBytes(puzzle, puzzle.Width * puzzle.Height);
             Assert.Equal(2, bytes.Length);
             Assert.Equal(71, bytes[0]);
             Assert.Equal(162, bytes[1]);
@@ -40,18 +40,18 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestSerialize()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
             int byteNum = 0;
 
             // 4 for magic, 3 * 32 bits for version, width, height (=4*4 bytes), 1 byte for empty title and the bytes for the solution
             Assert.Equal(4 + 3 * 4 + 1 + 2, serialized.Length);
 
             // Magic
-            Assert.Equal(Encoding.ASCII.GetBytes(PuzzleSerializer.MAGIC), serialized[byteNum..(byteNum + 4)]);
+            Assert.Equal(Encoding.ASCII.GetBytes(NonogramSerializer.MAGIC), serialized[byteNum..(byteNum + 4)]);
             byteNum += 4;
 
             // Version
-            Assert.Equal(PuzzleSerializer.Version, BitConverter.ToInt32(serialized.AsSpan()[byteNum..(byteNum + 4)]));
+            Assert.Equal(NonogramSerializer.Version, BitConverter.ToInt32(serialized.AsSpan()[byteNum..(byteNum + 4)]));
             byteNum += 4;
 
             // Title, should be 1 byte of 0's as the string is empty
@@ -75,7 +75,7 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestSerializeTitledPuzzle()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(titledPuzzle);
+            byte[] serialized = NonogramSerializer.Serialize(titledPuzzle).ToArray();
             int byteNum = 0;
 
             // 4 for magic, 3 * 32 bits for version, width, height (=4*4 bytes),
@@ -83,11 +83,11 @@ namespace NonoSharp.Tests
             Assert.Equal(4 + 3 * 4 + 1 + 4 + 2, serialized.Length);
 
             // Magic
-            Assert.Equal(Encoding.ASCII.GetBytes(PuzzleSerializer.MAGIC), serialized[byteNum..(byteNum + 4)]);
+            Assert.Equal(Encoding.ASCII.GetBytes(NonogramSerializer.MAGIC), serialized[byteNum..(byteNum + 4)]);
             byteNum += 4;
 
             // Version
-            Assert.Equal(PuzzleSerializer.Version, BitConverter.ToInt32(serialized.AsSpan()[byteNum..(byteNum + 4)]));
+            Assert.Equal(NonogramSerializer.Version, BitConverter.ToInt32(serialized.AsSpan()[byteNum..(byteNum + 4)]));
             byteNum += 4;
 
             // Title length, should be 4 as the title is "test". Each character fits in the first 7 bits 
@@ -120,33 +120,33 @@ namespace NonoSharp.Tests
         {
             byte[] bytes = [71, 162];
 
-            var determinedSolution = PuzzleSerializer.ConvertBytesToSolution(bytes, puzzle.Width, 1);
+            var determinedSolution = NonogramSerializer.ConvertBytesToSolution(bytes, puzzle.Width, 1);
             Assert.Equal(sol, determinedSolution);
         }
 
         [Fact]
         public void TestDeserialize()
         {
-            PuzzleDefinition receivedDefinition = PuzzleSerializer.Deserialize(
-                PuzzleSerializer.Serialize(puzzle));
+            var deserialized = NonogramSerializer.Deserialize(
+                NonogramSerializer.Serialize(puzzle));
 
-            Assert.Equal(puzzle.Title, receivedDefinition.Title);
-            Assert.Equal(puzzle.Width, receivedDefinition.Width);
-            Assert.Equal(puzzle.Height, receivedDefinition.Height);
-            Assert.Equal(sol, receivedDefinition.Solution);
+            Assert.Equal(puzzle.Title, deserialized.puzzle.Title);
+            Assert.Equal(puzzle.Width, deserialized.Width);
+            Assert.Equal(puzzle.Height, deserialized.Height);
+            Assert.Equal(sol, deserialized.Solution);
         }
 
         [Fact]
         public void TestDeserializeTitledPuzzle()
         {
-            PuzzleDefinition receivedDefinition = PuzzleSerializer.Deserialize(
-                PuzzleSerializer.Serialize(titledPuzzle));
+            var deserialized = NonogramSerializer.Deserialize(
+                NonogramSerializer.Serialize(titledPuzzle));
 
 
-            Assert.Equal(titledPuzzle.Title, receivedDefinition.Title);
-            Assert.Equal(titledPuzzle.Width, receivedDefinition.Width);
-            Assert.Equal(titledPuzzle.Height, receivedDefinition.Height);
-            Assert.Equal(sol, receivedDefinition.Solution);
+            Assert.Equal(titledPuzzle.Title, deserialized.puzzle.Title);
+            Assert.Equal(titledPuzzle.Width, deserialized.Width);
+            Assert.Equal(titledPuzzle.Height, deserialized.Height);
+            Assert.Equal(sol, deserialized.Solution);
         }
 
         [Fact]
@@ -154,42 +154,42 @@ namespace NonoSharp.Tests
         {
             PuzzleDefinition longTitle = new(titledPuzzle.Width, 1, sol, new('a', 1000));
             Assert.True(longTitle.Title!.Length > PuzzleDefinition.MAX_TITLE_LENGTH);
-            Assert.Throws<PuzzleSerializationFailedException>(() => PuzzleSerializer.Serialize(longTitle));
+            Assert.Throws<PuzzleSerializationFailedException>(() => NonogramSerializer.Serialize(longTitle));
         }
 
         [Fact]
         public void TestDeserializeInvalidMagicException()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
 
             // Change magic, first 4 bytes of every expected file
             serialized[0] = (byte)0;
 
-            void act() => PuzzleSerializer.Deserialize(serialized);
+            void act() => NonogramSerializer.Deserialize(serialized);
             Assert.Throws<InvalidFileFormatException>(act);
         }
 
         [Fact]
         public void TestDeserializeInvalidVersionException()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
 
             // Version are the first 32 bits (4 bytes) after MAGIC in the current version
             // Since the version is stored in a signed int, we can switch the leading bit to make it negative,
             // invalidating any possible version, as version >= 0
-            serialized[Encoding.ASCII.GetByteCount(PuzzleSerializer.MAGIC)] |= (byte)128; // 128 = 0b10000000
+            serialized[Encoding.ASCII.GetByteCount(NonogramSerializer.MAGIC)] |= (byte)128; // 128 = 0b10000000
 
-            void act() => PuzzleSerializer.Deserialize(serialized);
+            void act() => NonogramSerializer.Deserialize(serialized);
             Assert.Throws<NotSupportedException>(act);
         }
 
         [Fact]
         public void TestDeserializeTitleTooLongException()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
 
             // Insert a title length larger than the maximum allowed and fill with dummy bytes
-            int titleLengthIndex = Encoding.ASCII.GetByteCount(PuzzleSerializer.MAGIC) + 4; // magic (4) + version (4)
+            int titleLengthIndex = Encoding.ASCII.GetByteCount(NonogramSerializer.MAGIC) + 4; // magic (4) + version (4)
             int originalTitleLengthBytes = 1; // empty title was serialized as a single 0 byte
             int newTitleLength = PuzzleDefinition.MAX_TITLE_LENGTH + 1;
 
@@ -210,20 +210,20 @@ namespace NonoSharp.Tests
                 modified, titleLengthIndex + 1 + newTitleLength,
                 serialized.Length - (titleLengthIndex + originalTitleLengthBytes));
 
-            void act() => PuzzleSerializer.Deserialize(modified);
+            void act() => NonogramSerializer.Deserialize(modified);
             Assert.Throws<InvalidFileFormatException>(act);
         }
 
         [Fact]
         public void TestDeserializeInvalidWidthHeightException()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
 
-            int widthStartIndex = Encoding.ASCII.GetByteCount(PuzzleSerializer.MAGIC) + 4 + 1; // magic + version (int32) + 1 for empty title
+            int widthStartIndex = Encoding.ASCII.GetByteCount(NonogramSerializer.MAGIC) + 4 + 1; // magic + version (int32) + 1 for empty title
 
             // Switch bit to make it negative
             serialized[widthStartIndex] ^= (byte)128;
-            void act() => PuzzleSerializer.Deserialize(serialized);
+            void act() => NonogramSerializer.Deserialize(serialized);
             Assert.Throws<InvalidFileFormatException>(act);
 
             // Unswitch width negativity and check if negative height throws error
@@ -235,13 +235,13 @@ namespace NonoSharp.Tests
         [Fact]
         public void TestDeserializeBytesTooShortException()
         {
-            byte[] serialized = PuzzleSerializer.Serialize(puzzle);
+            byte[] serialized = NonogramSerializer.Serialize(puzzle).ToArray();
 
             // Remove a byte from the serialized puzzle
             byte[] truncated = new byte[serialized.Length - 1];
             Array.Copy(serialized, truncated, truncated.Length);
 
-            void act() => PuzzleSerializer.Deserialize(truncated);
+            void act() => NonogramSerializer.Deserialize(truncated);
             Assert.Throws<InvalidFileFormatException>(act);
         }
 
@@ -305,7 +305,7 @@ namespace NonoSharp.Tests
                 Title = "test"
             };
 
-            Assert.Equal(expected, PuzzleSerializer.ToJSON(puzzle));
+            Assert.Equal(expected, NonogramSerializer.ToJSON(puzzle));
         }
 
         [Fact]
@@ -326,8 +326,8 @@ namespace NonoSharp.Tests
                 }
                 """ + Environment.NewLine).ReplaceLineEndings();
 
-            var deserialised = PuzzleSerializer.FromJSON(json);
-            Assert.Equal("test", deserialised.Title);
+            var deserialised = NonogramSerializer.FromJSON(json);
+            Assert.Equal("test", deserialised.puzzle.Title);
             Assert.Equal(2, deserialised.Width);
             Assert.Equal(3, deserialised.Height);
 
@@ -353,8 +353,8 @@ namespace NonoSharp.Tests
                 }
                 """.ReplaceLineEndings();
 
-            var deserialised = PuzzleSerializer.FromJSON(json);
-            Assert.Null(deserialised.Title);
+            var deserialised = NonogramSerializer.FromJSON(json);
+            Assert.Null(deserialised.puzzle.Title);
         }
     }
 }
