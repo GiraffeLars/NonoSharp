@@ -276,7 +276,8 @@ namespace NonoSharp
             {
                 using var file = File.Create(path);
                 stream.CopyTo(file);
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 throw new PuzzleSavingFailedException($"Failed to save puzzle to {path}!", e);
             }

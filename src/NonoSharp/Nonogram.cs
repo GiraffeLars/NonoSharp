@@ -710,7 +710,7 @@ namespace NonoSharp
         public static async Task<Nonogram> LoadPuzzleAsync(Stream stream, NonogramOptions? options = null)
         {
             ArgumentNullException.ThrowIfNull(stream, nameof(stream));
-            
+
             return Task.FromResult(NonogramSerializer.Deserialize(stream, options)).Result;
         }
 
