@@ -1,4 +1,4 @@
-name: Release
+﻿name: Release
 
 on:
   push:
@@ -84,3 +84,7 @@ jobs:
     needs: build-and-test
     uses: ./.github/workflows/docs.yml
     secrets: inherit
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
